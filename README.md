@@ -433,7 +433,7 @@ Copy `.env.example` to `.env` and adjust as needed.
 | `NEXTAUTH_SECRET` | auto-generated | JWT signing secret — **set a strong value in production** |
 | `NEXTAUTH_URL` | `http://localhost:3000` | Public app URL — must match your deployment URL |
 | `DEFAULT_OLLAMA_URL` | `http://localhost:11434` outside Docker; `http://host.docker.internal:11434` in the Docker template | Default Ollama server URL |
-| `OLLAMA_PROXY_TIMEOUT_MS` | `300000` | Upstream Ollama proxy headers/body inactivity timeout in milliseconds; set `1800000` for 30 minutes. This is not a total request deadline. |
+| `OLLAMA_PROXY_TIMEOUT_MS` | `300000` (5 minutes) | Ollama proxy headers/body inactivity timeout in milliseconds; e.g. `1800000` for 30 minutes. |
 | `AUTH_DISABLED` | `false` | Bypass login entirely — **dev only, never in production** |
 | `LOG_RETENTION_DAYS` | `90` | Auto-purge logs older than N days (`0` = never purge) |
 | `LOG_STORE_PROMPTS` | `true` | Store full prompt/response content; set `false` for metadata-only logging |
