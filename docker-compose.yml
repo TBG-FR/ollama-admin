@@ -21,6 +21,7 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:-file:/data/ollama-admin.db}
       DEFAULT_OLLAMA_URL: ${DEFAULT_OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_PROXY_TIMEOUT_MS: ${OLLAMA_PROXY_TIMEOUT_MS:-300000}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-changeme}
       NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3000}
       LOG_RETENTION_DAYS: ${LOG_RETENTION_DAYS:-90}
