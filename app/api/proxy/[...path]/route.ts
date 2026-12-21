@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { fetchOllamaProxy } from "@/lib/ollama-proxy-timeout";
 import { prisma } from "@/lib/prisma";
 import { logger } from "@/lib/logger";
 import { logAsync } from "@/lib/log-async";
@@ -85,7 +86,7 @@ async function proxyToOllama(req: NextRequest) {
   logger.info("Proxy forwarding", { method: req.method, ollamaUrl: displayOllamaUrl, model, server: server.name, bodyBytes: bodySize });
 
   try {
-    const ollamaRes = await fetch(ollamaUrl, {
+    const ollamaRes = await fetchOllamaProxy(ollamaUrl, {
       method: req.method,
       headers: { "Content-Type": "application/json" },
       ...(body ? { body } : {}),
