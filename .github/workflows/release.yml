@@ -30,6 +30,8 @@ jobs:
       minor: ${{ steps.version.outputs.minor }}
       short_sha: ${{ steps.version.outputs.short_sha }}
       has_gpu_agent: ${{ steps.version.outputs.has_gpu_agent }}
+      image_name: ${{ steps.version.outputs.image_name }}
+      gpu_image_name: ${{ steps.version.outputs.gpu_image_name }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,6 +45,8 @@ jobs:
             echo "::error::Tag v${VERSION} already exists. Bump version in package.json."
             exit 1
           fi
+          echo "image_name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+          echo "gpu_image_name=ghcr.io/${GITHUB_REPOSITORY,,}-gpu-agent" >> "$GITHUB_OUTPUT"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "major=$(echo "$VERSION" | cut -d. -f1)" >> "$GITHUB_OUTPUT"
           echo "minor=$(echo "$VERSION" | cut -d. -f1-2)" >> "$GITHUB_OUTPUT"
@@ -73,11 +77,11 @@ jobs:
 
       - name: Build and push by digest
         id: build
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v6
         with:
           context: .
           platforms: ${{ matrix.platform }}
-          outputs: type=image,name=ghcr.io/${{ github.repository }},push-by-digest=true,name-canonical=true,push=true
+          outputs: type=image,name=${{ needs.prepare.outputs.image_name }},push-by-digest=true,name-canonical=true,push=true
 
       - name: Export digest
         run: |
@@ -118,11 +122,11 @@ jobs:
 
       - name: Build and push by digest
         id: build
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v6
         with:
           context: ./gpu-agent
           platforms: ${{ matrix.platform }}
-          outputs: type=image,name=ghcr.io/${{ github.repository }}-gpu-agent,push-by-digest=true,name-canonical=true,push=true
+          outputs: type=image,name=${{ needs.prepare.outputs.gpu_image_name }},push-by-digest=true,name-canonical=true,push=true
 
       - name: Export digest
         run: |
@@ -165,12 +169,12 @@ jobs:
       - name: Create and push app manifest
         run: |
           docker buildx imagetools create \
-            -t ghcr.io/${{ github.repository }}:latest \
-            -t ghcr.io/${{ github.repository }}:${{ needs.prepare.outputs.version }} \
-            -t ghcr.io/${{ github.repository }}:${{ needs.prepare.outputs.minor }} \
-            -t ghcr.io/${{ github.repository }}:${{ needs.prepare.outputs.major }} \
-            -t ghcr.io/${{ github.repository }}:sha-${{ needs.prepare.outputs.short_sha }} \
-            $(printf 'ghcr.io/${{ github.repository }}@sha256:%s ' $(ls /tmp/digests/app/))
+            -t ${{ needs.prepare.outputs.image_name }}:latest \
+            -t ${{ needs.prepare.outputs.image_name }}:${{ needs.prepare.outputs.version }} \
+            -t ${{ needs.prepare.outputs.image_name }}:${{ needs.prepare.outputs.minor }} \
+            -t ${{ needs.prepare.outputs.image_name }}:${{ needs.prepare.outputs.major }} \
+            -t ${{ needs.prepare.outputs.image_name }}:sha-${{ needs.prepare.outputs.short_sha }} \
+            $(printf '${{ needs.prepare.outputs.image_name }}@sha256:%s ' $(ls /tmp/digests/app/))
 
       - name: Download gpu-agent digests
         if: needs.build-gpu-agent.result == 'success'
@@ -184,12 +188,12 @@ jobs:
         if: needs.build-gpu-agent.result == 'success'
         run: |
           docker buildx imagetools create \
-            -t ghcr.io/${{ github.repository }}-gpu-agent:latest \
-            -t ghcr.io/${{ github.repository }}-gpu-agent:${{ needs.prepare.outputs.version }} \
-            -t ghcr.io/${{ github.repository }}-gpu-agent:${{ needs.prepare.outputs.minor }} \
-            -t ghcr.io/${{ github.repository }}-gpu-agent:${{ needs.prepare.outputs.major }} \
-            -t ghcr.io/${{ github.repository }}-gpu-agent:sha-${{ needs.prepare.outputs.short_sha }} \
-            $(printf 'ghcr.io/${{ github.repository }}-gpu-agent@sha256:%s ' $(ls /tmp/digests/gpu-agent/))
+            -t ${{ needs.prepare.outputs.gpu_image_name }}:latest \
+            -t ${{ needs.prepare.outputs.gpu_image_name }}:${{ needs.prepare.outputs.version }} \
+            -t ${{ needs.prepare.outputs.gpu_image_name }}:${{ needs.prepare.outputs.minor }} \
+            -t ${{ needs.prepare.outputs.gpu_image_name }}:${{ needs.prepare.outputs.major }} \
+            -t ${{ needs.prepare.outputs.gpu_image_name }}:sha-${{ needs.prepare.outputs.short_sha }} \
+            $(printf '${{ needs.prepare.outputs.gpu_image_name }}@sha256:%s ' $(ls /tmp/digests/gpu-agent/))
 
       - name: Create git tag and GitHub Release
         run: |
